@@ -623,9 +623,7 @@ def gpg_min_stable_level_by_technology() -> DataFrame[schemas.GpgMinStableLevelB
 
 @check_types
 def capacity_factors() -> DataFrame[schemas.CapacityFactors]:
-    return read_timeseries(
-        "Capacity Factors ", 6
-    )  # note trailing space in sheet name  # type: ignore
+    return read_timeseries("Capacity Factors ", 6)  # note trailing space in sheet name  # type: ignore
 
 
 @check_types
