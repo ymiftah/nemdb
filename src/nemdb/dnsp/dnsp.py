@@ -67,8 +67,8 @@ class DNSPDataSource:
 
     def scan(self, *args, **kwargs):
         """scans the parquet dataset with polars"""
-        kwargs_ = {"hive_partitioning": True, "allow_missing_columns": True}
-        kwargs_.update(kwargs if kwargs is None else {})
+        kwargs_ = {"hive_partitioning": True, "missing_columns": "insert"}
+        kwargs_.update(kwargs)
         return pl.scan_parquet(self.path, *args, **kwargs_)
 
     def read(self, *args, **kwargs):
@@ -77,7 +77,7 @@ class DNSPDataSource:
         NOTE provided for compatibility with nempy, should be avoided as it can read massive data
         in memory.
         """
-        return self.scan(self, *args, **kwargs).collect()
+        return self.scan(*args, **kwargs).collect()
 
     def add_data(self, year, _month, **kwargs):
         name = self.table_name

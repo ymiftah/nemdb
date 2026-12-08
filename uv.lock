@@ -2217,7 +2217,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "openelectricity", specifier = "==0.12.0" },
     { name = "pandapower", marker = "extra == 'grid'", specifier = "==3.5.6" },
-    { name = "pandas", specifier = ">=2.3.3,<3" },
+    { name = "pandas", specifier = ">=2.3.3" },
     { name = "pandera", specifier = ">=0.36.0" },
     { name = "plotly", marker = "extra == 'viz'", specifier = ">=7.2.0" },
     { name = "polars", specifier = ">=2.2.0" },

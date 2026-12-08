@@ -9,11 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Requires polars 2; dependencies bumped to latest (pandas held below 3 until pandapower supports it).
+- Requires polars 2; dependencies bumped to latest. pandas 3 is allowed, but the `grid` extra still resolves pandas 2.3 (pandapower pins `pandas~=2.3`).
 - Map figures use plotly's MapLibre `map` API (plotly 7).
 
 ### Fixed
 
+- `DNSPDataSource.scan()` works on polars 2 (`missing_columns="insert"`), honours caller kwargs, and `read()` no longer passes `self` twice.
 - `scan()` reads caches written by nemdb 0.4.x (Float64 columns, extra columns).
 - `test_nemweb` no longer writes to the user's cache; network tests are opt-in (`-m network`).
 

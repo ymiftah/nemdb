@@ -79,7 +79,7 @@ jobs:
       - name: Test with pytest
         env:
           OPENELECTRICITY_API_KEY: "dummy-key-for-testing"
-        run: uv run pytest -m "not slow"
+        run: uv run pytest -m "not slow and not network"
       - name: Upload coverage to Codecov
         if: matrix.python-version == '3.13'
         uses: codecov/codecov-action@v7
