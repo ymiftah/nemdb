@@ -88,7 +88,7 @@ def _apply_map_layout(
     """Apply standard map layout settings to a figure."""
     fig.update_layout(
         title=title,
-        mapbox={
+        map={
             "style": mapbox_style,
             "center": {"lat": center_lat, "lon": center_lon},
             "zoom": zoom,

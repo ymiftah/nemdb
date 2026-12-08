@@ -252,15 +252,15 @@ class TestVisualizeNetwork:
     def test_visualize_network_with_custom_center(self, sample_model):
         """Test custom map centering."""
         fig = visualize_network(sample_model, center_lat=-33.0, center_lon=150.0, zoom=6)
-        assert fig.layout.mapbox.center.lat == -33.0
-        assert fig.layout.mapbox.center.lon == 150.0
-        assert fig.layout.mapbox.zoom == 6
+        assert fig.layout.map.center.lat == -33.0
+        assert fig.layout.map.center.lon == 150.0
+        assert fig.layout.map.zoom == 6
 
     def test_visualize_network_with_mapbox_style(self, sample_model):
         """Test different mapbox styles."""
         for style in ["carto-positron", "carto-darkmatter", "open-street-map"]:
             fig = visualize_network(sample_model, mapbox_style=style)
-            assert fig.layout.mapbox.style == style
+            assert fig.layout.map.style == style
 
     def test_visualize_network_hide_buses(self, sample_model):
         """Test hiding buses layer."""
@@ -306,7 +306,7 @@ class TestVisualizeNetwork:
         fig = visualize_network({})
         assert isinstance(fig, go.Figure)
         # Should still have valid layout
-        assert fig.layout.mapbox is not None
+        assert fig.layout.map is not None
 
     def test_visualize_network_missing_geodata(self, sample_buses_df, sample_lines_df):
         """Test handling of missing geodata."""
@@ -733,6 +733,6 @@ class TestVisualizeIslands:
 
     def test_map_layout_configured(self, two_island_model):
         fig = visualize_islands(two_island_model, center_lat=-33.0, center_lon=150.0, zoom=6)
-        assert fig.layout.mapbox.center.lat == -33.0
-        assert fig.layout.mapbox.center.lon == 150.0
-        assert fig.layout.mapbox.zoom == 6
+        assert fig.layout.map.center.lat == -33.0
+        assert fig.layout.map.center.lon == 150.0
+        assert fig.layout.map.zoom == 6

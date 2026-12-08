@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
+from nemdb.config import config
 from nemdb.nemweb.dbloader import NEMWEBManager
 
 
@@ -10,6 +11,7 @@ def __select_date():
     return date.year, date.month, date.day
 
 
+@pytest.mark.network
 @pytest.mark.parametrize(
     "date",
     [
@@ -18,7 +20,8 @@ def __select_date():
         (*__select_date(),),
     ],
 )
-def test_db_dispatch_load(date):
+def test_db_dispatch_load(date, tmp_path):
+    config.cache_dir = tmp_path
     year, month, _ = date
 
     pds = NEMWEBManager()
