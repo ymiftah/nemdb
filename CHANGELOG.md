@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Requires polars 2; dependencies bumped to latest (pandas held below 3 until pandapower supports it).
+- Map figures use plotly's MapLibre `map` API (plotly 7).
+
 ### Fixed
 
 - `scan()` reads caches written by nemdb 0.4.x (Float64 columns, extra columns).
+- `test_nemweb` no longer writes to the user's cache; network tests are opt-in (`-m network`).
 
 ## [0.5.1] - 2026-10-03
 
