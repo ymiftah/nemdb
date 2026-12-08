@@ -79,6 +79,26 @@ def test_scan_mixed_julia_and_legacy_python_identifiers(tmp_path, legacy_first):
     ds.schema_class.validate(result)
 
 
+def test_scan_legacy_float64_partition_with_extra_columns(tmp_path):
+    """Legacy 0.4.x partitions with Float64 values and extra columns must still scan."""
+    config.cache_dir = tmp_path
+    ds = NEMWEBManager().DISPATCHPRICE
+    df = julia_frame("DISPATCHPRICE")
+    float_cols = [c for c, t in df.schema.items() if t == pl.Float32]
+    legacy = df.cast(dict.fromkeys(float_cols, pl.Float64)).with_columns(
+        pl.lit(1).alias("LEGACY_EXTRA")
+    )
+    for month, frame in [(1, legacy), (2, df)]:
+        partition = Path(ds.path) / f"archive_month=2025-{month:02d}-01"
+        partition.mkdir()
+        frame.write_parquet(partition / "data_0.parquet")
+    result = ds.scan().collect()
+    assert result.height == 2
+    assert result.schema["RRP"] == pl.Float32
+    assert "LEGACY_EXTRA" not in result.columns
+    ds.schema_class.validate(result)
+
+
 @pytest.mark.parametrize(
     ("table", "missing_columns"),
     [

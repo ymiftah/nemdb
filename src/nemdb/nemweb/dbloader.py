@@ -758,11 +758,16 @@ class DataSource:
         # Use the declared storage schema rather than the first file's schema:
         # older Julia partitions can contain fewer columns. Legacy Python files
         # may have categorical identifiers; normalize those to Julia's strings.
+        # Caches written by nemdb 0.4.x store Float64 and may carry extra columns, so floats
+        # are downcast to the declared Float32 and undeclared columns are ignored.
         kwargs_ = {
             "hive_partitioning": True,
             "missing_columns": "insert",
             "schema": self._scan_schema,
-            "cast_options": pl.ScanCastOptions(categorical_to_string="allow"),
+            "cast_options": pl.ScanCastOptions(
+                categorical_to_string="allow", float_cast="downcast"
+            ),
+            "extra_columns": "ignore",
         }
         if kwargs:
             kwargs_.update(kwargs)
