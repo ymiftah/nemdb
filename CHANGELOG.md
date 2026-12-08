@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `scan()` reads caches written by nemdb 0.4.x (Float64 columns, extra columns).
+
 ## [0.5.1] - 2026-10-03
 
 ### Fixed
