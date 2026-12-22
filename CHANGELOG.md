@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `scan()` reads caches written by nemdb 0.4.x (Float64 columns, extra columns).
 
+### Changed
+
+- Require `openelectricity` 0.12.0.
+
+### Security
+
+- Upgraded all locked dependencies, clearing every known vulnerability in `uv.lock`.
+
 ## [0.5.1] - 2026-10-03
 
 ### Fixed
