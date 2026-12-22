@@ -129,60 +129,60 @@ flowchart TD
 1. **Initial Check**: If input is already a LineString, return immediately
 
 2. **Simple Merge Attempt**: Try Shapely's `linemerge()` first
-   - Merges segments that share exact endpoints
-   - If successful (result is LineString), return it
+    - Merges segments that share exact endpoints
+    - If successful (result is LineString), return it
 
 3. **Complex Merge** (when simple merge fails):
 
-   ```text
-   Before:  ----    ----    ----
-            A       B       C
-   ```
+    ```text
+    Before:  ----    ----    ----
+             A       B       C
+    ```
 
 4. **Simplification**: Apply tolerance-based simplification
 
-   ```text
-   Simplified: ─    ─    ─
-               A    B    C
-   ```
+    ```text
+    Simplified: ─    ─    ─
+                A    B    C
+    ```
 
 5. **Iterative Merging**:
-   - Start with first segment as `merged` = A
-   - Sort remaining segments [B, C] by distance to A
-   - B is closest to A
+    - Start with first segment as `merged` = A
+    - Sort remaining segments [B, C] by distance to A
+    - B is closest to A
 
-   ```text
-   Distance check: dist(A, B) = 80m < 100m ✓
-   Action: Create bridge and merge
+    ```text
+    Distance check: dist(A, B) = 80m < 100m ✓
+    Action: Create bridge and merge
 
-   Before:  ─    ─
-            A    B
+    Before:  ─    ─
+             A    B
 
-   After:   ─|─
-            A+B  (with shortest_line bridge)
-   ```
+    After:   ─|─
+             A+B  (with shortest_line bridge)
+    ```
 
 6. **Continue Iteration**:
-   - merged = A+B
-   - Remaining: [C]
-   - dist(A+B, C) = 90m < 100m ✓
-   - Create bridge and merge
+    - merged = A+B
+    - Remaining: [C]
+    - dist(A+B, C) = 90m < 100m ✓
+    - Create bridge and merge
 
-   ```text
-   Final: ─|─|─
-          A+B+C
-   ```
+    ```text
+    Final: ─|─|─
+           A+B+C
+    ```
 
 7. **Handle Gaps**: If distance > tolerance:
 
-   ```text
-   dist(A, B) = 150m > 100m ✗
+    ```text
+    dist(A, B) = 150m > 100m ✗
 
-   Action: Save A to output, start new merged with B
+    Action: Save A to output, start new merged with B
 
-   Result: MultiLineString(A, B+C)
-           ─     ─|─
-   ```
+    Result: MultiLineString(A, B+C)
+            ─     ─|─
+    ```
 
 8. **Final Union**: Combine all output segments and simplify
 
@@ -223,8 +223,8 @@ flowchart TD
 
 - **If LineString**: Already clean, return unchanged
 - **If MultiLineString**:
-  1. Apply `force_line()` to create a single traversable path
-  2. Apply `line_merge()` to clean up the result
+    1. Apply `force_line()` to create a single traversable path
+    2. Apply `line_merge()` to clean up the result
 
 **Example**:
 
@@ -821,8 +821,8 @@ After full cleaning pipeline:
 2. **Segmentization Limit**: Fixed at 100m intervals, limiting points to ~500 regardless of line length
 
 3. **Distance Threshold**: 100m tolerance balances accuracy vs. performance
-   - Too small: misses legitimate connections
-   - Too large: connects unrelated segments
+    - Too small: misses legitimate connections
+    - Too large: connects unrelated segments
 
 4. **Greedy Algorithm**: Nearest-neighbor approach in `force_line` is O(p²) but simple and effective for typical transmission line topologies
 
@@ -943,9 +943,9 @@ log.info("%d transmission lines were not appropriately simplified", n_multilines
 
 - `n_multilines > 0`: Some lines still fragmented
 - Likely causes:
-  - Gaps > 100m that are legitimate separate lines
-  - Very complex topologies (multiple branches)
-  - Data errors beyond what cleaning can fix
+    - Gaps > 100m that are legitimate separate lines
+    - Very complex topologies (multiple branches)
+    - Data errors beyond what cleaning can fix
 
 **Failure Modes**:
 
