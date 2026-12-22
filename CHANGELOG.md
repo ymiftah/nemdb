@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `scan()` reads caches written by nemdb 0.4.x (Float64 columns, extra columns).
+- Network maps apply the requested style, centre and zoom, and work with plotly 7.
 
 ### Changed
 
