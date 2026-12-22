@@ -101,7 +101,7 @@ if "_from_bus" in lines.columns and "_to_bus" in lines.columns:
 | `total_buses`, `total_lines` | counts after the current correction pass |
 | `n_islands` (property) | `len(islands)` |
 
-> `visualize/island_view.py` has an equivalent `_compute_island_assignment` for rendering — it additionally treats transformers as edges (see [§16](#16-_build_connectivity_graph--voltage-aware-graph) for why that distinction matters).
+> `visualize/island_view.py` has an equivalent `_compute_island_assignment` for rendering — it additionally treats transformers as edges (see [§16](#16-_build_connectivity_graph-voltage-aware-graph) for why that distinction matters).
 
 ### 3. `_correct_graph()` — Baseline Corrections
 
@@ -177,9 +177,9 @@ the tee's endpoint bus is merged into the new split bus:
 1. Pre-compute `_from_bus`/`_to_bus` for every line in one batch CRS conversion — this both speeds up later lookups and is what enables `_diagnose_graph`'s fast path.
 2. For each bus in the island, build a `max_snap_distance_m`-radius buffer around it and query the lines spatial index for candidates (`lines.sindex.query(buffer, predicate="intersects")`).
 3. For each candidate line **not belonging to the same island**:
-   - Project the bus onto the line: `t = line_geom.project(bus_geom)`.
-   - **Skip endpoint hits** — `t <= 1.0` or `t >= line_geom.length - 1.0` — those are DBSCAN's job.
-   - Compute `dist = bus_geom.distance(line_geom.interpolate(t))` and keep the closest candidate found so far.
+    - Project the bus onto the line: `t = line_geom.project(bus_geom)`.
+    - **Skip endpoint hits** — `t <= 1.0` or `t >= line_geom.length - 1.0` — those are DBSCAN's job.
+    - Compute `dist = bus_geom.distance(line_geom.interpolate(t))` and keep the closest candidate found so far.
 4. If the best candidate is within `max_snap_distance_m`, split it with `shapely.ops.substring(geom, 0, t)` / `substring(geom, t, length)`, create a new bus at the split point (`old_geom.interpolate(t)`), and remap the island's bus to that new bus.
 5. **Reuse an existing bus** if one already sits at the split point (e.g. the line passes through an existing substation) — this avoids ambiguous duplicate `mapping` entries.
 6. Reject **degenerate splits** — segments shorter than 1 m.
@@ -195,7 +195,7 @@ if dist < best_dist:
     best_dist, best_line_iloc, best_t = dist, iloc, t
 ```
 
-> **Note on transformers**: a snap never needs to create a transformer itself — `_get_trafos_pp` (see [§9](#9-_get_trafos_pp--auto-creating-transformers)) automatically creates one wherever the resulting physical bus carries lines of different `capacitykv`.
+> **Note on transformers**: a snap never needs to create a transformer itself — `_get_trafos_pp` (see [§9](#9-_get_trafos_pp-auto-creating-transformers)) automatically creates one wherever the resulting physical bus carries lines of different `capacitykv`.
 
 #### Worked example: Laguna Keys to Tee
 
@@ -268,7 +268,7 @@ pf_gens   = _get_gens_pp(pf_buses)
 pf_loads  = _get_loads_pp(pf_buses)
 ```
 
-A second entry point, `get_pandapower_model_with_opennem()` (also in `electrical_model.py`), reuses the exact same pipeline but swaps `_get_gens_pp` for `_get_gens_from_opennem` (matched OpenNEM facilities instead of GA major-power-station data). Both pipelines run `_validate_and_fix_connectivity` — see [Part 4](#part-4--model-level-connectivity-fallback).
+A second entry point, `get_pandapower_model_with_opennem()` (also in `electrical_model.py`), reuses the exact same pipeline but swaps `_get_gens_pp` for `_get_gens_from_opennem` (matched OpenNEM facilities instead of GA major-power-station data). Both pipelines run `_validate_and_fix_connectivity` — see [Part 4](#part-4-model-level-connectivity-fallback).
 
 ### 7. `_get_lines_pp()` — Lines with Voltage-Suffixed Bus IDs
 
@@ -430,9 +430,9 @@ flowchart TD
 
 - **Strategy 1 — same voltage, `MAX_SAME_VOLTAGE_DISTANCE = 50.0` km**: `_create_synthetic_line` draws a direct line at the island's voltage, named `Synthetic_{island_bus}_to_{main_bus}`, `class="Synthetic Connection"`, length = great-circle distance between the two buses.
 - **Strategy 2 — cross-voltage, unrestricted distance**: `_create_cross_voltage_connection` builds a **three-part bridge** to respect pandapower's "lines must connect same-voltage buses" constraint:
-  1. A synthetic intermediate bus at the **island's** voltage, geographically located at the **main** bus
-  2. A same-voltage synthetic line: island bus → intermediate bus
-  3. A synthetic transformer: intermediate bus ↔ main bus (orientation chosen so `vn_lv_kv < vn_hv_kv`)
+    1. A synthetic intermediate bus at the **island's** voltage, geographically located at the **main** bus
+    2. A same-voltage synthetic line: island bus → intermediate bus
+    3. A synthetic transformer: intermediate bus ↔ main bus (orientation chosen so `vn_lv_kv < vn_hv_kv`)
 
 ```text
 bus_474_220kv ──[line @ 220kV]── bus_1700_synthetic_220kv ──[transformer 220↔66]── bus_600_66kv
@@ -479,7 +479,7 @@ Any element with `class == "Synthetic Connection"` or a name starting with `Synt
 
 ## Visualizing the Result
 
-Topological merges (T-snap and island-join) update `bus_id`/`mapping` but the join step deliberately leaves line geometry untouched — see [§5](#5-_join_isolated_islands_to_nearest_bus--joining-remaining-islands) for why a recently-joined island can appear visually disconnected from the bus it is now wired to in `visualize/network_view.py`'s rendering, even though the electrical model treats it as connected.
+Topological merges (T-snap and island-join) update `bus_id`/`mapping` but the join step deliberately leaves line geometry untouched — see [§5](#5-_join_isolated_islands_to_nearest_bus-joining-remaining-islands) for why a recently-joined island can appear visually disconnected from the bus it is now wired to in `visualize/network_view.py`'s rendering, even though the electrical model treats it as connected.
 
 ## Related Documentation
 

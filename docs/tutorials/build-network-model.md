@@ -6,9 +6,9 @@ This tutorial walks you through building a pandapower network model of the NEM t
 
 - nemdb installed with the `grid` and `viz` dependency groups:
 
-  ```bash
-  uv pip install -e ".[grid,viz]"
-  ```
+    ```bash
+    uv pip install -e ".[grid,viz]"
+    ```
 
 - Internet connection (GIS data is fetched from Geoscience Australia on first run)
 
