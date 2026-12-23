@@ -7,6 +7,7 @@ This offers a compressed parquet based backend for the MMSDM tables instead of t
 used in nempy.
 """
 
+import re
 from contextlib import suppress
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -24,6 +25,7 @@ from nemdb.config import config
 from nemdb.dnsp import DNSPDataSource
 from nemdb.nemweb.schemas import (
     BidDayOfferDSchema,
+    BidDayOfferSchema,
     BidPerOfferDSchema,
     DispatchConstraintSchema,
     DispatchFcasReqConstraintSchema,
@@ -67,6 +69,8 @@ URL_ALT = "https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/{year}
 _DATA_DIR = "https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/{year}/MMSDM_{year}_{month:02d}/MMSDM_Historical_Data_SQLLoader/DATA/"
 
 STRPTIME = "%Y/%m/%d %H:%M:%S"
+STRPTIME_FRACTIONAL = "%Y/%m/%d %H:%M:%S.%f"  # TIMESTAMP(3) columns, e.g. OFFERDATE
+LOW_MEMORY_CHUNK_ROWS = 1_000_000
 
 
 class NEMWEBManager:
@@ -131,6 +135,8 @@ class NEMWEBManager:
         Unit volume bids by 5 min dispatch intervals.
     BIDDAYOFFER_D : InputsByDay
         Unit price bids by market day.
+    BIDDAYOFFER : InputsBySettlementDate
+        Every version of each unit price bid by market day. Large (~230 MB zipped per month).
     DISPATCHREGIONSUM : InputsBySettlementDate
         Regional demand terms by 5 min dispatch intervals.
     DISPATCHLOAD : InputsBySettlementDate
@@ -280,6 +286,12 @@ class NEMWEBManager:
             table_name="BIDDAYOFFER_D",
             table_primary_keys=["SETTLEMENTDATE", "DUID", "VERSIONNO"],
             schema_class=BidDayOfferDSchema,
+        )
+        self.BIDDAYOFFER = BySettlementDate(
+            table_name="BIDDAYOFFER",
+            table_primary_keys=["SETTLEMENTDATE", "DUID", "BIDTYPE", "DIRECTION", "OFFERDATE"],
+            low_memory=True,
+            schema_class=BidDayOfferSchema,
         )
         self.BIDPEROFFER_D = BySettlementDate(
             table_name="BIDPEROFFER_D",
@@ -559,7 +571,8 @@ def _discover_archive_url(table_name: str, year: int, month: int) -> str | None:
     soup = BeautifulSoup(resp.text, "html.parser")
     for tag in soup.find_all("a"):
         href = str(tag.get("href", ""))
-        if f"#{table_name}#" in tag.text or f"_{table_name}_" in tag.text:
+        # Old naming is PUBLIC_DVD_{table}_{yyyymm}; the digit stops BIDDAYOFFER matching BIDDAYOFFER_D.
+        if f"#{table_name}#" in tag.text or re.search(rf"_{table_name}_\d", tag.text):
             return "https://nemweb.com.au" + href
     return None
 
@@ -587,6 +600,17 @@ def _get_archive(table_name, year, month):
         "not downloaded. Please check your internet connection. Also check "
         "https://nemweb.com.au/#mms-data-model to see if your requested data is uploaded."
     )
+
+
+def _parse_aemo_datetimes(values: pd.Series) -> pd.Series:
+    """Parse AEMO timestamps, accepting plain and fractional-second forms; bad values become NaT."""
+    parsed = pd.to_datetime(values, format=STRPTIME, errors="coerce")
+    fractional = parsed.isna() & values.notna()
+    if fractional.any():
+        parsed[fractional] = pd.to_datetime(
+            values[fractional], format=STRPTIME_FRACTIONAL, errors="coerce"
+        )
+    return parsed
 
 
 def _archive_to_df(
@@ -683,7 +707,7 @@ def _archive_to_df(
     data = data.assign(**dict.fromkeys(missing_columns))
     date_types = [k for k in table_dtypes if table_dtypes[k] in (pl.Date, pl.Datetime)]
     for col in date_types:
-        data[col] = pd.to_datetime(data[col].to_list(), format=STRPTIME, errors="coerce")
+        data[col] = _parse_aemo_datetimes(data[col])
     # Discard last row of DataFrame
     data = data[:-1]
     return pl.from_dataframe(data).cast({k: dtypes[k] for k in set(table_columns)})
@@ -922,17 +946,19 @@ class DataSource:
             archive,
             skiprows=1,
             usecols=list(table_dtypes.keys()),
-            chunksize=1_000_000,
+            chunksize=LOW_MEMORY_CHUNK_ROWS,
         )
         for j, raw_chunk in enumerate(reader):
             chunk = raw_chunk.assign(**dict.fromkeys(missing_columns))
             date_types = [k for k in table_dtypes if table_dtypes[k] in (pl.Date, pl.Datetime)]
             for col in date_types:
-                chunk[col] = pd.to_datetime(chunk[col], format=STRPTIME, errors="coerce")
+                chunk[col] = _parse_aemo_datetimes(chunk[col])
 
             data = (
                 pl.from_dataframe(chunk)
                 .cast({k: dtypes[k] for k in set(table_columns)})
+                # Drops the "C,END OF REPORT" footer, the only row with null SETTLEMENTDATE and DUID.
+                .drop_nulls(subset=["SETTLEMENTDATE", "DUID"])
                 .with_columns(
                     pl.date(year, month, 1).alias("archive_month"),
                 )

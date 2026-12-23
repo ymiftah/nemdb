@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `BIDDAYOFFER` table with every version of each daily offer (`BidDayOfferSchema`), not populated by default.
+- `DISPATCHLOAD` columns `DISPATCHMODETIME`, `RAISE1SECFLAGS` and `LOWER1SECFLAGS`.
+
+### Fixed
+
+- Timestamps with fractional seconds (e.g. `OFFERDATE` as `2026/06/01 10:00:00.000`) parse instead of becoming null.
+- `BIDDAYOFFER_D` archive lookup no longer matches the `BIDDAYOFFER` archive, and `BIDDAYOFFER` no longer matches `BIDDAYOFFER_D`.
+
 ## [0.5.2] - 2026-12-22
 
 ### Fixed

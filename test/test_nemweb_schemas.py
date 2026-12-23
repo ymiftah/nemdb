@@ -13,6 +13,7 @@ from nemdb.nemweb.dbloader import DataSource, NEMWEBManager
 from nemdb.nemweb.schemas import (
     SCHEMA_MAP,
     BidDayOfferDSchema,
+    BidDayOfferSchema,
     BidPerOfferDSchema,
     DispatchConstraintSchema,
     DispatchInterconnectorResSchema,
@@ -61,6 +62,9 @@ def test_dispatch_load_schema_fields():
     assert "SETTLEMENTDATE" in fields
     assert "DUID" in fields
     assert "UIGF" in fields
+    assert "DISPATCHMODETIME" in fields
+    assert "RAISE1SECFLAGS" in fields
+    assert "LOWER1SECFLAGS" in fields
 
 
 def test_bid_day_offer_schema_fields():
@@ -69,6 +73,14 @@ def test_bid_day_offer_schema_fields():
     assert "DUID" in fields
     assert "SETTLEMENTDATE" in fields
     assert "PRICEBAND10" in fields
+
+
+def test_bid_day_offer_all_versions_schema_fields():
+    """Verify BidDayOfferSchema keeps every offer version, keyed by OFFERDATE."""
+    fields = BidDayOfferSchema.empty().columns
+    for column in ["OFFERDATE", "VERSIONNO", "BIDTYPE", "DIRECTION", "MINIMUMLOAD", "T4"]:
+        assert column in fields
+    assert "PRICEBAND1" not in fields
 
 
 def test_generation_schemas_fields():
@@ -146,6 +158,7 @@ def test_all_schemas_have_fields():
         DispatchConstraintSchema,
         DispatchInterconnectorResSchema,
         BidDayOfferDSchema,
+        BidDayOfferSchema,
         BidPerOfferDSchema,
         DUALLOCSchema,
         GENUNITSSchema,
@@ -171,7 +184,7 @@ def test_all_schemas_have_fields():
         GENCONSETINVOKESchema,
         GENCONSETTRKSchema,
     ]
-    assert len(schemas) == 30
+    assert len(schemas) == 31
     for schema_class in schemas:
         assert hasattr(schema_class, "__fields__")
         assert len(schema_class.empty().columns) > 0
@@ -201,9 +214,9 @@ def test_sample_dispatch_region_sum_data():
 
 def test_schema_map_exists_and_is_complete():
     """Test that SCHEMA_MAP registry exists and contains all schemas."""
-    # Should have 34 entries (includes DISPATCH_FCAS_REQ, DISPATCH_FCAS_REQ_CONSTRAINT,
-    # DISPATCH_FCAS_REQ_RUN alongside the original 31)
-    assert len(SCHEMA_MAP) == 34, f"SCHEMA_MAP has {len(SCHEMA_MAP)} entries, expected 34"
+    # Should have 35 entries (includes DISPATCH_FCAS_REQ, DISPATCH_FCAS_REQ_CONSTRAINT,
+    # DISPATCH_FCAS_REQ_RUN alongside the original 31, plus BIDDAYOFFER)
+    assert len(SCHEMA_MAP) == 35, f"SCHEMA_MAP has {len(SCHEMA_MAP)} entries, expected 35"
 
     # All values should be schema classes
     for table_name, schema_class in SCHEMA_MAP.items():

@@ -1,6 +1,7 @@
 from .dbloader import NEMWEBManager
 from .schemas import (
     BidDayOfferDSchema,
+    BidDayOfferSchema,
     BidPerOfferDSchema,
     DispatchConstraintSchema,
     DispatchInterconnectorResSchema,
@@ -33,6 +34,7 @@ from .schemas import (
 
 __all__ = [
     "BidDayOfferDSchema",
+    "BidDayOfferSchema",
     "BidPerOfferDSchema",
     "DUALLOCSchema",
     "DUDETAILSUMMARYSchema",

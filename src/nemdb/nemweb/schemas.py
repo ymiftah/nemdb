@@ -79,6 +79,7 @@ class DispatchLoadSchema(BasePartitionedSchema):
     RUNNO: pl.Int32 | None = Field(nullable=True)
     DUID: pl.String = Field(nullable=False)
     DISPATCHMODE: pl.Int8 | None = Field(nullable=True)
+    DISPATCHMODETIME: pl.Int32 | None = Field(nullable=True)
     AGCSTATUS: pl.Int8 | None = Field(nullable=True)
     INTERVENTION: pl.Int8 | None = Field(nullable=True)
     INITIALMW: pl.Float32 | None = Field(nullable=True)
@@ -115,10 +116,12 @@ class DispatchLoadSchema(BasePartitionedSchema):
     LOWERREGACTUALAVAILABILITY: pl.Float32 | None = Field(nullable=True)
     UIGF: pl.Float32 | None = Field(nullable=True)
     RAISE6SECFLAGS: pl.Int32 | None = Field(nullable=True)
+    RAISE1SECFLAGS: pl.Int32 | None = Field(nullable=True)
     RAISE60SECFLAGS: pl.Int32 | None = Field(nullable=True)
     RAISE5MINFLAGS: pl.Int32 | None = Field(nullable=True)
     RAISEREGFLAGS: pl.Int32 | None = Field(nullable=True)
     LOWER6SECFLAGS: pl.Int32 | None = Field(nullable=True)
+    LOWER1SECFLAGS: pl.Int32 | None = Field(nullable=True)
     LOWER60SECFLAGS: pl.Int32 | None = Field(nullable=True)
     LOWER5MINFLAGS: pl.Int32 | None = Field(nullable=True)
     LOWERREGFLAGS: pl.Int32 | None = Field(nullable=True)
@@ -303,6 +306,23 @@ class BidDayOfferDSchema(BasePartitionedSchema):
     T3: pl.Float32 | None = Field(nullable=True)
     T4: pl.Float32 | None = Field(nullable=True)
     NORMALSTATUS: pl.String | None = Field(nullable=True)
+    ENTRYTYPE: pl.String | None = Field(nullable=True)
+
+
+class BidDayOfferSchema(BasePartitionedSchema):
+    """Every version of each daily offer; BIDDAYOFFER_D holds only the last one."""
+
+    DUID: pl.String = Field(nullable=False)
+    SETTLEMENTDATE: pl.Datetime = Field(nullable=False)
+    OFFERDATE: pl.Datetime = Field(nullable=False)
+    VERSIONNO: pl.Int32 | None = Field(nullable=True)
+    BIDTYPE: pl.String = Field(nullable=False)
+    DIRECTION: pl.String = Field(nullable=False)
+    MINIMUMLOAD: pl.Float32 | None = Field(nullable=True)
+    T1: pl.Float32 | None = Field(nullable=True)
+    T2: pl.Float32 | None = Field(nullable=True)
+    T3: pl.Float32 | None = Field(nullable=True)
+    T4: pl.Float32 | None = Field(nullable=True)
     ENTRYTYPE: pl.String | None = Field(nullable=True)
 
 
@@ -724,6 +744,7 @@ SCHEMA_MAP: dict[str, type[pa.DataFrameModel]] = {
     "DISPATCH_FCAS_REQ_CONSTRAINT": DispatchFcasReqConstraintSchema,
     "DISPATCH_FCAS_REQ_RUN": DispatchFcasReqRunSchema,
     # Bid Tables
+    "BIDDAYOFFER": BidDayOfferSchema,
     "BIDDAYOFFER_D": BidDayOfferDSchema,
     "BIDPEROFFER_D": BidPerOfferDSchema,
     # Generation Unit Tables
