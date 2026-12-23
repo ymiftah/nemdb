@@ -16,6 +16,7 @@ from nemdb.nemweb.dbloader import (
     DataSource,
     NEMWEBManager,
     _archive_to_df,
+    _discover_archive_url,
     _get_archive,
     _MissingData,
 )
@@ -317,3 +318,75 @@ def test_data_source_with_schema_class(temp_dir):
         table_primary_keys=["SETTLEMENTDATE", "REGIONID"],
     )
     assert ds.schema_class == DispatchRegionSumSchema
+
+
+BIDDAYOFFER_HEADER = (
+    "DUID,SETTLEMENTDATE,OFFERDATE,VERSIONNO,BIDTYPE,DIRECTION,MINIMUMLOAD,T1,T2,T3,T4,ENTRYTYPE"
+)
+
+
+def _write_bidDayOffer_csv(path, rows):
+    """Write an archive-shaped CSV: a leading comment line, the header, rows and the footer."""
+    path.write_text(
+        "C,NEMWEB\n" + BIDDAYOFFER_HEADER + "\n" + "\n".join(rows) + "\nC,END OF REPORT\n"
+    )
+    return str(path)
+
+
+BIDDAYOFFER_ROWS = [
+    "UNIT1,2026/06/01 10:05:00,2026/06/01 10:00:00,1,ENERGY,GEN,10.0,1,2,3,4,",
+    "UNIT2,2026/06/01 10:05:00,2026/06/01 10:00:00.000,1,ENERGY,GEN,10.0,1,2,3,4,",
+    "UNIT3,2026/06/01 10:05:00,not a date,1,ENERGY,GEN,10.0,1,2,3,4,",
+]
+
+
+def test_archive_parsers_accept_fractional_timestamps(temp_dir, tmp_path):
+    """Plain and TIMESTAMP(3) OFFERDATE values parse through both parsers; bad values become null."""
+    archive = _write_bidDayOffer_csv(tmp_path / "bdo.csv", BIDDAYOFFER_ROWS)
+    ds = NEMWEBManager().BIDDAYOFFER
+    expected = [datetime(2026, 6, 1, 10, 0), datetime(2026, 6, 1, 10, 0), None]
+
+    df = _archive_to_df(archive, ds.table_columns, ds._dtypes, 2026, 6)
+    assert df["OFFERDATE"].to_list() == expected
+
+    ds._archive_to_df_low_memory(
+        archive, "BIDDAYOFFER", ds.table_columns, ds._dtypes, 2026, 6, ds.path
+    )
+    low_memory = ds.scan().collect().sort("DUID")
+    assert low_memory["OFFERDATE"].to_list() == [*expected[:2], None]
+
+
+def test_low_memory_drops_footer_alone_in_last_chunk(temp_dir, tmp_path, monkeypatch):
+    """The "C,END OF REPORT" footer must not be written even when it is the only row of a chunk."""
+    monkeypatch.setattr("nemdb.nemweb.dbloader.LOW_MEMORY_CHUNK_ROWS", 2)
+    archive = _write_bidDayOffer_csv(tmp_path / "bdo.csv", BIDDAYOFFER_ROWS[:2])
+    ds = NEMWEBManager().BIDDAYOFFER
+    ds._archive_to_df_low_memory(
+        archive, "BIDDAYOFFER", ds.table_columns, ds._dtypes, 2026, 6, ds.path
+    )
+    result = ds.scan().collect()
+    assert result.height == 2
+    assert result["DUID"].null_count() == 0
+
+
+def test_discover_archive_url_requires_digit_after_table_name(mocker):
+    """BIDDAYOFFER must not match the BIDDAYOFFER_D archive, and the reverse."""
+    html = (
+        '<a href="/d/PUBLIC_DVD_BIDDAYOFFER_D_202001010000.zip">'
+        "PUBLIC_DVD_BIDDAYOFFER_D_202001010000.zip</a>"
+        '<a href="/b/PUBLIC_DVD_BIDDAYOFFER_202001010000.zip">'
+        "PUBLIC_DVD_BIDDAYOFFER_202001010000.zip</a>"
+    )
+    mocker.patch(
+        "nemdb.nemweb.dbloader.requests.get",
+        return_value=mocker.Mock(status_code=200, text=html),
+    )
+    base = "https://nemweb.com.au"
+    assert (
+        _discover_archive_url("BIDDAYOFFER", 2020, 1)
+        == f"{base}/b/PUBLIC_DVD_BIDDAYOFFER_202001010000.zip"
+    )
+    assert (
+        _discover_archive_url("BIDDAYOFFER_D", 2020, 1)
+        == f"{base}/d/PUBLIC_DVD_BIDDAYOFFER_D_202001010000.zip"
+    )

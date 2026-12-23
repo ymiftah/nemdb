@@ -10,6 +10,36 @@
     "notes": "Column types checked against Julia COLUMN_TYPES; additional inferred columns and FCAS tables taken from DuckDB-written cache metadata. RESERVE has no cached files; its fields come from the Julia definitions."
   },
   "tables": {
+    "BIDDAYOFFER": {
+      "columns": {
+        "DUID": "String",
+        "SETTLEMENTDATE": "Datetime",
+        "OFFERDATE": "Datetime",
+        "VERSIONNO": "Int32",
+        "BIDTYPE": "String",
+        "DIRECTION": "String",
+        "MINIMUMLOAD": "Float32",
+        "T1": "Float32",
+        "T2": "Float32",
+        "T3": "Float32",
+        "T4": "Float32",
+        "ENTRYTYPE": "String"
+      },
+      "source_columns": [
+        "DUID",
+        "SETTLEMENTDATE",
+        "OFFERDATE",
+        "VERSIONNO",
+        "BIDTYPE",
+        "DIRECTION",
+        "MINIMUMLOAD",
+        "T1",
+        "T2",
+        "T3",
+        "T4",
+        "ENTRYTYPE"
+      ]
+    },
     "BIDDAYOFFER_D": {
       "columns": {
         "DUID": "String",
@@ -191,6 +221,7 @@
         "INTERVENTION": "Int8",
         "DUID": "String",
         "DISPATCHMODE": "Int8",
+        "DISPATCHMODETIME": "Int32",
         "AGCSTATUS": "Int8",
         "INITIALMW": "Float32",
         "TOTALCLEARED": "Float32",

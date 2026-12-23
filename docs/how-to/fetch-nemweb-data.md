@@ -77,6 +77,7 @@ These tables are downloaded when running `populate` with `table=all`:
 | `LOSSFACTORMODEL` | Effective date | Loss factor demand coefficients |
 | `DISPATCHINTERCONNECTORRES` | Settlement date | Interconnector dispatch results |
 | `RESERVE` | Settlement date | FCAS reserve requirements |
+| `BIDDAYOFFER` | Settlement date | Every version of each daily offer (large: holds every offer version; `BIDDAYOFFER_D` keeps only the last) |
 | `ZONE_SUBSTATION` | Year | DNSP zone substation loads |
 
 ## Query patterns

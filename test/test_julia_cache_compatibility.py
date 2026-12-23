@@ -99,6 +99,22 @@ def test_scan_legacy_float64_partition_with_extra_columns(tmp_path):
     ds.schema_class.validate(result)
 
 
+def test_scan_dispatchload_partition_without_new_columns(tmp_path):
+    """Partitions cached before DISPATCHMODETIME and the 1SEC flags must scan as nulls."""
+    config.cache_dir = tmp_path
+    ds = NEMWEBManager().DISPATCHLOAD
+    df = julia_frame("DISPATCHLOAD")
+    for month, frame in [(1, df.drop("DISPATCHMODETIME")), (2, df)]:
+        partition = Path(ds.path) / f"archive_month=2025-{month:02d}-01"
+        partition.mkdir()
+        frame.write_parquet(partition / "data_0.parquet")
+    result = ds.scan().collect().sort("archive_month")
+    assert result["DISPATCHMODETIME"].to_list() == [None, df["DISPATCHMODETIME"][0]]
+    for column in ["RAISE1SECFLAGS", "LOWER1SECFLAGS"]:
+        assert result[column].to_list() == [None, None]
+    ds.schema_class.validate(result)
+
+
 @pytest.mark.parametrize(
     ("table", "missing_columns"),
     [
